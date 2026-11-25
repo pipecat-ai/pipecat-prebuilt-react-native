@@ -6,7 +6,10 @@ import {
   type Transport,
   type TransportState,
 } from '@pipecat-ai/client-js';
-import type { MediaDeviceInfo } from '@daily-co/react-native-webrtc';
+import type {
+  MediaDeviceInfo,
+  MediaStreamTrack,
+} from '@daily-co/react-native-webrtc';
 import { DailyMediaManager } from '@pipecat-ai/react-native-daily-media-manager';
 import { RNDailyTransport } from '@pipecat-ai/react-native-daily-transport';
 import { RNSmallWebRTCTransport } from '@pipecat-ai/react-native-small-webrtc-transport';
@@ -259,9 +262,28 @@ export class Session {
     if (device) this.selectAudio(device.deviceId);
   }
 
-  private refreshTracks(): void {
+  /**
+   * Reads the tracks from the client. Daily reports a local track started
+   * before its participants hold it, and they briefly keep the track it
+   * replaces, ended. So the started track takes its kind's place, and a live
+   * track the app holds stays in place of an ended one.
+   */
+  private refreshTracks(started?: MediaStreamTrack): void {
     const client = this.client;
-    if (client) this.store.set({ tracks: client.tracks() });
+    if (!client) return;
+    const tracks = client.tracks();
+    const held = this.store.get().tracks?.local;
+    for (const kind of ['audio', 'video'] as const) {
+      if (started && (started.kind === 'audio') === (kind === 'audio')) {
+        tracks.local[kind] = started;
+      } else if (
+        tracks.local[kind]?.readyState === 'ended' &&
+        held?.[kind]?.readyState === 'live'
+      ) {
+        tracks.local[kind] = held[kind];
+      }
+    }
+    this.store.set({ tracks });
   }
 
   private isCurrent(session: number): boolean {
@@ -325,7 +347,7 @@ export class Session {
       },
       onTrackStarted: (track, p) => {
         log('trackStarted')(`${track.kind}, ${p ? participant(p) : 'unknown'}`);
-        if (current()) this.refreshTracks();
+        if (current()) this.refreshTracks(p?.local ? track : undefined);
       },
       onTrackStopped: (track, p) => {
         log('trackStopped')(`${track.kind}, ${p ? participant(p) : 'unknown'}`);
