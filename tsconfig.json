@@ -4,24 +4,7 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": ["jest"],
-    // The local packages of local-packages.js. client-js's React Native types
-    // are the transports' copy of them, which use react-native-webrtc's media
-    // types.
-    "paths": {
-      "@pipecat-ai/client-js": [
-        "../pipecat-client-react-native-transports/types/@pipecat-ai/client-js/typeOverrides.d.ts"
-      ],
-      "@pipecat-ai/react-native-daily-transport": [
-        "../pipecat-client-react-native-transports/transports/daily"
-      ],
-      "@pipecat-ai/react-native-small-webrtc-transport": [
-        "../pipecat-client-react-native-transports/transports/smallwebrtc"
-      ],
-      "@pipecat-ai/react-native-daily-media-manager": [
-        "../pipecat-client-react-native-transports/libs/daily-media-manager"
-      ]
-    }
+    "types": ["jest"]
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": ["node_modules", "android", "ios"]

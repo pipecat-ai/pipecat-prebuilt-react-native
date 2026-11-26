@@ -52,14 +52,3 @@ npm run native:rebuild
 It removes `ios/`, `android/`, Expo's cache and `node_modules`, installs the dependencies again, and runs `npx expo prebuild`.
 
 `npm run typecheck`, `npm run lint` and `npm test` check the app.
-
-### Local Pipecat packages
-
-The app depends on `@pipecat-ai/client-js` and the React Native transports from npm. To use local checkouts of them instead, for changes not yet released, `local-packages.js` names their folders: Metro bundles those in place of `node_modules`, and `tsconfig.json`'s `paths` points the same names at their types. It lists, next to this repository:
-
-- `../../web-repos/pipecat-client-web/client-js`: [pipecat-client-web](https://github.com/pipecat-ai/pipecat-client-web)'s client-js. Build it with `npm run build` there.
-- `../pipecat-client-react-native-transports`: the [React Native transports](https://github.com/pipecat-ai/pipecat-client-react-native-transports), with its Daily and SmallWebRTC transports and its Daily media manager. Build them with `yarn build` there. The app's TypeScript types for client-js come from this checkout's copy of them, which uses react-native-webrtc's media types.
-
-A local package's imports resolve from the app first, so the app keeps a single copy of React Native, WebRTC and client-js. To use the published packages, remove the entries from `local-packages.js` and from `tsconfig.json`'s `paths`.
-
-The published transports 1.8.0 still ask for react-native-webrtc 124 and react-native-daily-js 0.86, while the app uses 155 and 0.90 like the local checkouts. `overrides` in `package.json` lets npm install them with the app's versions. Remove those entries once the transports are released with the new versions.

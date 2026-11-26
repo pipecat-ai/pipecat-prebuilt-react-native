@@ -18,10 +18,10 @@
     "@daily-co/react-native-daily-js": "^0.90.0",
     "@daily-co/react-native-webrtc": "^155.0.1-daily.1",
     "@expo/vector-icons": "^15.0.2",
-    "@pipecat-ai/client-js": "^1.17.0",
-    "@pipecat-ai/react-native-daily-media-manager": "^0.0.2",
-    "@pipecat-ai/react-native-daily-transport": "^1.8.0",
-    "@pipecat-ai/react-native-small-webrtc-transport": "^1.8.0",
+    "@pipecat-ai/client-js": "^1.18.0",
+    "@pipecat-ai/react-native-daily-media-manager": "^0.0.3",
+    "@pipecat-ai/react-native-daily-transport": "^1.9.0",
+    "@pipecat-ai/react-native-small-webrtc-transport": "^1.9.0",
     "@react-native-async-storage/async-storage": "3.1.1",
     "debug": "^4.4.0",
     "expo": "^57.0.34",
@@ -69,17 +69,6 @@
     }
   },
   "overrides": {
-    "@pipecat-ai/react-native-daily-transport": {
-      "@daily-co/react-native-webrtc": "$@daily-co/react-native-webrtc",
-      "@daily-co/react-native-daily-js": "$@daily-co/react-native-daily-js"
-    },
-    "@pipecat-ai/react-native-small-webrtc-transport": {
-      "@daily-co/react-native-webrtc": "$@daily-co/react-native-webrtc"
-    },
-    "@pipecat-ai/react-native-daily-media-manager": {
-      "@daily-co/react-native-webrtc": "$@daily-co/react-native-webrtc",
-      "@daily-co/react-native-daily-js": "$@daily-co/react-native-daily-js"
-    },
     "@daily-co/config-plugin-rn-daily-js": {
       "@expo/config-plugins": "~57.0.13",
       "expo-build-properties": "$expo-build-properties"

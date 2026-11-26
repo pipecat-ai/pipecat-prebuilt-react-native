@@ -79,10 +79,23 @@ const initialState: SessionState = {
   events: emptyEventLog,
 };
 
+// client-js types media with the browser's classes, and the transports and
+// the screens with react-native-webrtc's, which are the objects at runtime.
+// The types are converted where they meet: the transports given to the client,
+// and the tracks read from it.
+
 function createTransport(kind: TransportKind): Transport {
-  return kind === 'daily'
-    ? new RNDailyTransport()
-    : new RNSmallWebRTCTransport({ mediaManager: new DailyMediaManager() });
+  const transport =
+    kind === 'daily'
+      ? new RNDailyTransport()
+      : new RNSmallWebRTCTransport({ mediaManager: new DailyMediaManager() });
+  return transport as unknown as Transport;
+}
+
+function nativeTrack(
+  track: globalThis.MediaStreamTrack | undefined
+): MediaStreamTrack | undefined {
+  return track as unknown as MediaStreamTrack | undefined;
 }
 
 /**
@@ -112,11 +125,13 @@ export class Session {
     const sendsVideo =
       state.botReady?.capabilities?.video_out ??
       state.endpoint?.transport === 'daily';
-    return track && sendsVideo ? track : undefined;
+    return track && sendsVideo ? nativeTrack(track) : undefined;
   }
 
   static localVideo(state: SessionState) {
-    return state.camEnabled ? state.tracks?.local.video : undefined;
+    return state.camEnabled
+      ? nativeTrack(state.tracks?.local.video)
+      : undefined;
   }
 
   connect(endpoint: BotEndpoint): void {
@@ -268,7 +283,7 @@ export class Session {
    * replaces, ended. So the started track takes its kind's place, and a live
    * track the app holds stays in place of an ended one.
    */
-  private refreshTracks(started?: MediaStreamTrack): void {
+  private refreshTracks(started?: globalThis.MediaStreamTrack): void {
     const client = this.client;
     if (!client) return;
     const tracks = client.tracks();
