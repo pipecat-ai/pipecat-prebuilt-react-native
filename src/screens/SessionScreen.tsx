@@ -220,6 +220,7 @@ function ControlBar({
         label={mic ? 'Mute' : 'Unmute'}
         icon={mic ? 'mic' : 'mic-off'}
         active={mic}
+        levelRing={mic}
         onPress={() => session.toggleMic()}
       />
       <ControlButton
@@ -251,12 +252,15 @@ function ControlButton({
   icon,
   active,
   destructive = false,
+  levelRing = false,
   onPress,
 }: {
   label: string;
   icon: ComponentProps<typeof Ionicons>['name'];
   active: boolean;
   destructive?: boolean;
+  /** Shows how loud the user is as a ring around the button. */
+  levelRing?: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -279,7 +283,31 @@ function ControlButton({
         color={color}
         style={destructive ? styles.hangUp : undefined}
       />
+      {levelRing && <UserLevelRing />}
     </Pressable>
+  );
+}
+
+/**
+ * A ring that thickens and fades in with how loud the user is, as on
+ * Android. It reads the level itself, so only the ring re-renders as it
+ * changes.
+ */
+function UserLevelRing() {
+  const theme = useTheme();
+  const level = useSessionState((s) => Math.min(Math.max(s.userLevel, 0), 1));
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        styles.ring,
+        {
+          borderColor: theme.accent,
+          borderWidth: 2 + 4 * level,
+          opacity: level,
+        },
+      ]}
+    />
   );
 }
 
@@ -387,6 +415,14 @@ function Sheet({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  ring: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 999,
   },
   input: {
     paddingHorizontal: 16,
