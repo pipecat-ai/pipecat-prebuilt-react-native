@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { isConnectLink, parseEndpoint } from './model/endpoint';
+import { isConnectLink, parseTarget } from './model/endpoint';
 import { Session } from './model/session';
 import { ConnectScreen } from './screens/ConnectScreen';
 import { SessionScreen } from './screens/SessionScreen';
@@ -19,8 +19,8 @@ export default function App() {
       // The app's scheme also carries other links, such as the one a debug
       // build is opened with to load its JavaScript.
       if (!url || !isConnectLink(url)) return;
-      const endpoint = parseEndpoint(url, 'smallwebrtc');
-      if (endpoint) session.connect(endpoint);
+      const target = parseTarget(url);
+      if (target) session.open(target);
     };
     Linking.getInitialURL().then(open);
     const subscription = Linking.addEventListener('url', ({ url }) =>

@@ -42,31 +42,84 @@ export function sameEndpoint(a: BotEndpoint, b: BotEndpoint): boolean {
 }
 
 /**
- * The bot's `/start` endpoint. Accepts `host:port`, a base URL, or the
- * `/client` page's URL.
+ * The runner's base URL, without the page or endpoint it may end in. Accepts
+ * `host:port`, a base URL, or the `/client`, `/start` or `/status` URL.
  */
-export function startUrl(url: string): string | undefined {
+function baseUrl(url: string): string | undefined {
   let base = url.trim();
   if (!base.includes('://')) base = `http://${base}`;
   base = base.replace(/\/+$/, '');
-  for (const suffix of ['/start', '/client']) {
+  for (const suffix of ['/start', '/client', '/status']) {
     if (base.endsWith(suffix)) base = base.slice(0, -suffix.length);
   }
   base = base.replace(/\/+$/, '');
-  return /^https?:\/\/[^/\s?#]+(\/[^\s]*)?$/i.test(base)
-    ? `${base}/start`
-    : undefined;
+  return /^https?:\/\/[^/\s?#]+(\/[^\s]*)?$/i.test(base) ? base : undefined;
+}
+
+/** The bot's `/start` endpoint, or undefined when `url` isn't a bot URL. */
+export function startUrl(url: string): string | undefined {
+  const base = baseUrl(url);
+  return base && `${base}/start`;
 }
 
 /**
- * Reads what a QR code or a link holds:
- * `pipecat://connect?url=<bot URL>&transport=<id>`, or a plain bot URL,
- * connected with `fallback`.
+ * The runner's `/status` endpoint, which lists the transports the bot was
+ * started with, the way the web prebuilt reads them.
  */
-export function parseEndpoint(
-  text: string,
-  fallback: TransportKind
-): BotEndpoint | undefined {
+export function statusUrl(url: string): string | undefined {
+  const base = baseUrl(url);
+  return base && `${base}/status`;
+}
+
+/**
+ * The transports both the bot and the app support, from a `/status` answer
+ * such as `{"status": "ready", "transports": ["webrtc", "daily"]}`, in the
+ * app's order. Undefined when the answer lists none.
+ */
+export function supportedTransports(
+  status: unknown
+): { supported: TransportKind[]; offered: string[] } | undefined {
+  const listed =
+    typeof status === 'object' && status !== null
+      ? (status as Record<string, unknown>).transports
+      : undefined;
+  if (!Array.isArray(listed)) return undefined;
+  const offered = listed.filter(
+    (name): name is string => typeof name === 'string'
+  );
+  const kinds = new Set(offered.map(transportNamed));
+  return {
+    supported: TRANSPORTS.filter((kind) => kinds.has(kind)),
+    offered,
+  };
+}
+
+/**
+ * The transport to connect with, without asking: the one named (by a link or
+ * a recent bot) if supported, or the only one supported. Undefined when the
+ * user has to pick from `supported`.
+ */
+export function chooseTransport(
+  supported: TransportKind[],
+  named?: TransportKind
+): TransportKind | undefined {
+  if (named && supported.includes(named)) return named;
+  if (supported.length === 1) return supported[0];
+  return undefined;
+}
+
+/** A bot to reach, before its transport is known: the transport is set only when a link names one. */
+export type BotTarget = {
+  url: string;
+  transport?: TransportKind;
+};
+
+/**
+ * Reads what a QR code or a link holds:
+ * `pipecat://connect?url=<bot URL>`, with an optional `&transport=<id>` that
+ * runners before `/status` add, or a plain bot URL.
+ */
+export function parseTarget(text: string): BotTarget | undefined {
   const value = text.trim();
   if (!value) return undefined;
   if (value.toLowerCase().startsWith('pipecat:')) {
@@ -74,12 +127,10 @@ export function parseEndpoint(
     const query = queryParams(value);
     const url = query.get('url');
     if (!url) return undefined;
-    return {
-      url,
-      transport: transportNamed(query.get('transport')) ?? fallback,
-    };
+    const transport = transportNamed(query.get('transport'));
+    return transport ? { url, transport } : { url };
   }
-  return { url: value, transport: fallback };
+  return { url: value };
 }
 
 /** Whether `link` is a `pipecat://connect` link, the kind that names a bot. */

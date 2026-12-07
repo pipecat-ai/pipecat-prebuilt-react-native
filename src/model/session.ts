@@ -25,6 +25,8 @@ import {
 } from './conversation';
 import {
   type BotEndpoint,
+  type BotTarget,
+  chooseTransport,
   startRequestData,
   startUrl,
   type TransportKind,
@@ -37,10 +39,29 @@ import {
   withoutRecentBot,
   withRecentBot,
 } from './recentBots';
+import { fetchBotTransports } from './status';
 import { Store } from './store';
+
+/**
+ * How a bot is opened: `connect` uses the transport the target names or the
+ * only one supported, and asks otherwise; `pick` always asks.
+ */
+export type OpenMode = 'connect' | 'pick';
+
+/** A bot whose transport the user picks, from those it and the app support. */
+export type TransportChoice = {
+  url: string;
+  options: TransportKind[];
+  /** The transport last used with this bot, if it is one of the options. */
+  lastUsed?: TransportKind;
+};
 
 export type SessionState = {
   recent: BotEndpoint[];
+  /** The URL whose `/status` is being read, before connecting. */
+  checking?: string;
+  /** Set when the transport can't be chosen without the user. */
+  choice?: TransportChoice;
   endpoint?: BotEndpoint;
   inSession: boolean;
   transportState: TransportState;
@@ -110,6 +131,8 @@ export class Session {
   private generation = 0;
   /** The last spoken status logged for each segment, so progress updates log only once. */
   private loggedStatus = new Map<number, string | undefined>();
+  /** Tells the latest `open` from one the user has since replaced or cancelled. */
+  private opening = 0;
 
   constructor() {
     loadRecentBots().then((recent) => this.store.set({ recent }));
@@ -132,6 +155,69 @@ export class Session {
     return state.camEnabled
       ? nativeTrack(state.tracks?.local.video)
       : undefined;
+  }
+
+  /**
+   * Connects to the bot at `target.url` with a transport it supports, read
+   * from its runner's `/status`: the one the target names (from a link or a
+   * recent bot), or the only one. Otherwise, or in `pick` mode, the user
+   * picks from `choice`, with the one last used with this bot marked.
+   */
+  async open(target: BotTarget, mode: OpenMode = 'connect'): Promise<void> {
+    const { url } = target;
+    if (!startUrl(url)) {
+      this.store.set({ error: `${url} isn't a bot URL.` });
+      return;
+    }
+    const attempt = ++this.opening;
+    this.store.set({ checking: url, choice: undefined, error: undefined });
+    const transports = await fetchBotTransports(url);
+    if (attempt !== this.opening) return;
+    this.store.set({ checking: undefined });
+
+    const { supported } = transports;
+    if (supported.length === 0) {
+      const offered = transports.known ? transports.offered.join(', ') : '';
+      this.store.set({
+        error: offered
+          ? `This bot runs with ${offered}, which the app doesn't support.`
+          : "This bot's runner lists no transports.",
+      });
+      return;
+    }
+    const lastUsed = this.store
+      .get()
+      .recent.find((bot) => bot.url === url)?.transport;
+    const transport =
+      mode === 'pick'
+        ? undefined
+        : chooseTransport(supported, target.transport);
+    if (transport) {
+      this.connect({ url, transport });
+    } else {
+      this.store.set({
+        choice: {
+          url,
+          options: supported,
+          lastUsed:
+            lastUsed && supported.includes(lastUsed) ? lastUsed : undefined,
+        },
+      });
+    }
+  }
+
+  /** Connects to the bot in `choice` with the transport the user picked. */
+  choose(transport: TransportKind): void {
+    const choice = this.store.get().choice;
+    if (!choice) return;
+    this.store.set({ choice: undefined });
+    this.connect({ url: choice.url, transport });
+  }
+
+  /** Stops an `open` that is reading `/status` or waiting for the user's pick. */
+  cancelOpen(): void {
+    this.opening++;
+    this.store.set({ checking: undefined, choice: undefined });
   }
 
   connect(endpoint: BotEndpoint): void {

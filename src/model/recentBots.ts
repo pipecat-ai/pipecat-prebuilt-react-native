@@ -5,7 +5,11 @@ import { type BotEndpoint, sameEndpoint, transportNamed } from './endpoint';
 const KEY = 'recentBots';
 const LIMIT = 5;
 
-/** The bots connected to most recently, newest first. */
+/**
+ * The bots connected to most recently, newest first: one entry per URL and
+ * transport, so a bot used with both transports is listed twice. The app
+ * checks an entry's transport against the bot's `/status` before connecting.
+ */
 export async function loadRecentBots(): Promise<BotEndpoint[]> {
   try {
     const stored = await AsyncStorage.getItem(KEY);

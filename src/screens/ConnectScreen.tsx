@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -13,30 +14,31 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Segmented } from '../components/Segmented';
-import {
-  type BotEndpoint,
-  parseEndpoint,
-  TRANSPORTS,
-  transportLabel,
-  type TransportKind,
-} from '../model/endpoint';
+import { parseTarget, transportLabel } from '../model/endpoint';
+import type { TransportChoice } from '../model/session';
 import { useSession, useSessionState, useTheme } from '../theme';
 import { QRScanner } from './QRScanner';
 
-/** The first screen: the bot's address, typed or scanned, the transport, and the recent bots. */
+/**
+ * The first screen: the bot's address, typed or scanned, and the recent bots.
+ * The transport comes from the bot's `/status`, or from the user when that
+ * leaves more than one.
+ */
 export function ConnectScreen() {
   const theme = useTheme();
   const session = useSession();
   const recent = useSessionState((s) => s.recent);
   const error = useSessionState((s) => s.error);
+  const checking = useSessionState((s) => s.checking);
+  const choice = useSessionState((s) => s.choice);
   const [url, setUrl] = useState('');
-  const [transport, setTransport] = useState<TransportKind>('smallwebrtc');
   const [scanning, setScanning] = useState(false);
 
-  const connect = (endpoint: BotEndpoint | undefined) => {
-    if (endpoint) session.connect(endpoint);
+  const connect = () => {
+    const target = parseTarget(url);
+    if (target) session.open(target);
   };
+  const canConnect = !!url.trim() && !checking;
 
   return (
     <SafeAreaView
@@ -72,7 +74,7 @@ export function ConnectScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="go"
-              onSubmitEditing={() => connect(parseEndpoint(url, transport))}
+              onSubmitEditing={connect}
               style={[styles.input, { color: theme.text }]}
             />
             <View
@@ -90,30 +92,27 @@ export function ConnectScreen() {
             </Pressable>
           </View>
 
-          <Text style={[styles.section, { color: theme.secondaryText }]}>
-            TRANSPORT
-          </Text>
-          <Segmented
-            options={TRANSPORTS.map((kind) => ({
-              value: kind,
-              label: transportLabel(kind),
-            }))}
-            value={transport}
-            onChange={setTransport}
-          />
-
           <Pressable
-            onPress={() => connect(parseEndpoint(url, transport))}
-            disabled={!url.trim()}
+            onPress={connect}
+            disabled={!canConnect}
             accessibilityRole="button"
             style={[
               styles.connect,
-              { backgroundColor: theme.accent, opacity: url.trim() ? 1 : 0.4 },
+              { backgroundColor: theme.accent, opacity: canConnect ? 1 : 0.4 },
             ]}
           >
-            <Text style={[styles.connectText, { color: theme.onAccent }]}>
-              Connect
-            </Text>
+            {checking ? (
+              <View style={styles.checking}>
+                <ActivityIndicator color={theme.onAccent} />
+                <Text style={[styles.connectText, { color: theme.onAccent }]}>
+                  Checking bot…
+                </Text>
+              </View>
+            ) : (
+              <Text style={[styles.connectText, { color: theme.onAccent }]}>
+                Connect
+              </Text>
+            )}
           </Pressable>
 
           {error && (
@@ -150,9 +149,13 @@ export function ConnectScreen() {
                     <View style={styles.recent}>
                       <Pressable
                         style={styles.recentBot}
-                        onPress={() => connect(bot)}
+                        onPress={() => session.open(bot)}
+                        onLongPress={() =>
+                          session.open({ url: bot.url }, 'pick')
+                        }
+                        disabled={!!checking}
                         accessibilityRole="button"
-                        accessibilityHint="Connects to this bot"
+                        accessibilityHint="Connects to this bot. Long-press to pick its transport."
                       >
                         <Text style={[styles.rowText, { color: theme.text }]}>
                           {bot.url}
@@ -196,16 +199,107 @@ export function ConnectScreen() {
           onCancel={() => setScanning(false)}
           onScanned={(code) => {
             setScanning(false);
-            const endpoint = parseEndpoint(code, transport);
-            if (endpoint) {
-              session.connect(endpoint);
+            const target = parseTarget(code);
+            if (target) {
+              session.open(target);
             } else {
               session.setError('That QR code holds no bot URL.');
             }
           }}
         />
       </Modal>
+
+      <TransportPicker
+        choice={choice}
+        onPick={(transport) => session.choose(transport)}
+        onCancel={() => session.cancelOpen()}
+      />
     </SafeAreaView>
+  );
+}
+
+/** Asks which transport to connect with, from those the bot and the app support. */
+function TransportPicker({
+  choice,
+  onPick,
+  onCancel,
+}: {
+  choice: TransportChoice | undefined;
+  onPick: (transport: TransportChoice['options'][number]) => void;
+  onCancel: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Modal
+      visible={!!choice}
+      transparent
+      animationType="fade"
+      onRequestClose={onCancel}
+    >
+      <Pressable style={styles.backdrop} onPress={onCancel}>
+        <Pressable
+          style={[styles.sheet, { backgroundColor: theme.background }]}
+          onPress={() => {}}
+        >
+          <Text style={[styles.sheetTitle, { color: theme.text }]}>
+            Choose a transport
+          </Text>
+          <Text
+            style={[styles.caption, { color: theme.secondaryText }]}
+            numberOfLines={1}
+          >
+            {choice?.url}
+          </Text>
+          <View
+            style={[
+              styles.group,
+              styles.sheetOptions,
+              { backgroundColor: theme.surface },
+            ]}
+          >
+            {choice?.options.map((kind, index) => (
+              <View key={kind}>
+                {index > 0 && (
+                  <View
+                    style={[
+                      styles.separator,
+                      { backgroundColor: theme.border },
+                    ]}
+                  />
+                )}
+                <Pressable
+                  style={styles.row}
+                  onPress={() => onPick(kind)}
+                  accessibilityRole="button"
+                >
+                  <Text
+                    style={[styles.rowText, styles.grow, { color: theme.text }]}
+                  >
+                    {transportLabel(kind)}
+                  </Text>
+                  {kind === choice.lastUsed && (
+                    <Text
+                      style={[styles.caption, { color: theme.secondaryText }]}
+                    >
+                      Last used
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+            ))}
+          </View>
+          <Pressable
+            onPress={onCancel}
+            accessibilityRole="button"
+            style={styles.cancel}
+          >
+            <Text style={[styles.rowText, { color: theme.accent }]}>
+              Cancel
+            </Text>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -269,6 +363,11 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '600',
   },
+  checking: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   error: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -293,5 +392,32 @@ const styles = StyleSheet.create({
   },
   caption: {
     fontSize: 13,
+  },
+  grow: {
+    flex: 1,
+  },
+  backdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  },
+  sheet: {
+    padding: 16,
+    paddingBottom: 32,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    gap: 4,
+  },
+  sheetTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+  },
+  sheetOptions: {
+    marginTop: 12,
+  },
+  cancel: {
+    alignItems: 'center',
+    paddingVertical: 14,
+    marginTop: 8,
   },
 });
