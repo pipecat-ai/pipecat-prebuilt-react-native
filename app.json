@@ -17,10 +17,7 @@
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
-        "UIBackgroundModes": [
-          "audio",
-          "voip"
-        ]
+        "UIBackgroundModes": ["audio", "voip"]
       },
       "appleTeamId": "EEBGKV9N3N"
     },
@@ -67,7 +64,8 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      "./plugins/withSceneLifecycle"
     ]
   }
 }
