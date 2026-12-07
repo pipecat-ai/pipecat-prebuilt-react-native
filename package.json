@@ -1,5 +1,5 @@
 {
-  "name": "pipecat-playground",
+  "name": "pipecat-prebuilt",
   "private": true,
   "version": "1.0.0",
   "main": "index.ts",

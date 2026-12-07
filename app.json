@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Pipecat Playground",
-    "slug": "pipecat-playground",
+    "name": "Pipecat Prebuilt",
+    "slug": "pipecat-prebuilt",
     "scheme": "pipecat",
     "version": "1.0.0",
     "orientation": "default",

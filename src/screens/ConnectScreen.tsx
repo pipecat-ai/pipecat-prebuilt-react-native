@@ -53,7 +53,7 @@ export function ConnectScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text style={[styles.title, { color: theme.text }]}>
-            Pipecat Playground
+            Pipecat Prebuilt
           </Text>
           <Text style={[styles.intro, { color: theme.secondaryText }]}>
             Talk to a Pipecat bot. Run it with{' '}
