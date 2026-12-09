@@ -2,6 +2,7 @@
   "name": "pipecat-prebuilt",
   "private": true,
   "version": "1.0.0",
+  "license": "BSD-2-Clause",
   "main": "index.ts",
   "scripts": {
     "start": "expo start --dev-client",
