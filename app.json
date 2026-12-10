@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "name": "Pipecat Prebuilt",
+    "slug": "pipecat-prebuilt",
+    "scheme": "pipecat",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "ai.pipecat.prebuilt.reactnative",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "The bot hears you through the microphone.",
+        "NSCameraUsageDescription": "The bot can see you through the camera, and the camera scans a bot's QR code.",
+        "NSLocalNetworkUsageDescription": "The app connects to bots running on your local network.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        },
+        "UIBackgroundModes": ["audio", "voip"]
+      },
+      "appleTeamId": "EEBGKV9N3N"
+    },
+    "android": {
+      "package": "ai.pipecat.prebuilt.reactnative",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      },
+      "permissions": [
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.CAMERA",
+        "android.permission.INTERNET",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.WAKE_LOCK",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_CAMERA",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      "@daily-co/config-plugin-rn-daily-js",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The bot can see you through the camera, and the camera scans a bot's QR code.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24,
+            "usesCleartextTraffic": true
+          },
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
+      "expo-font",
+      "./plugins/withSceneLifecycle"
+    ]
+  }
+}

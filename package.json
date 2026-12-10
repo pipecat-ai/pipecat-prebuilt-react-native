@@ -1,0 +1,78 @@
+{
+  "name": "pipecat-prebuilt",
+  "private": true,
+  "version": "1.0.0",
+  "license": "BSD-2-Clause",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android --device",
+    "ios": "expo run:ios --device",
+    "native:rebuild": "./scripts/clear-and-rebuild.sh",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src index.ts",
+    "test": "jest",
+    "format": "prettier --write \"**/*.{js,ts,tsx,json,md}\""
+  },
+  "dependencies": {
+    "@daily-co/config-plugin-rn-daily-js": "0.0.13",
+    "@daily-co/react-native-daily-js": "^0.90.0",
+    "@daily-co/react-native-webrtc": "^155.0.1-daily.1",
+    "@expo/vector-icons": "^15.0.2",
+    "@pipecat-ai/client-js": "^1.18.0",
+    "@pipecat-ai/react-native-daily-media-manager": "^0.0.3",
+    "@pipecat-ai/react-native-daily-transport": "^1.9.0",
+    "@pipecat-ai/react-native-small-webrtc-transport": "^1.9.0",
+    "@react-native-async-storage/async-storage": "3.1.1",
+    "debug": "^4.4.0",
+    "expo": "^57.0.34",
+    "expo-build-properties": "~57.0.24",
+    "expo-camera": "~57.0.6",
+    "expo-clipboard": "~57.0.2",
+    "expo-font": "~57.0.4",
+    "expo-linking": "~57.0.14",
+    "expo-status-bar": "~57.0.1",
+    "expo-system-ui": "~57.0.4",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-background-timer": "^2.4.1",
+    "react-native-get-random-values": "^1.11.0",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-svg": "15.15.4"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.0",
+    "@types/debug": "^4.1.13",
+    "@types/jest": "29.5.14",
+    "@types/react": "19.2.14",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~57.0.2",
+    "jest": "~29.7.0",
+    "jest-expo": "~57.0.6",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3"
+  },
+  "prettier": {
+    "quoteProps": "consistent",
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "es5",
+    "useTabs": false
+  },
+  "jest": {
+    "preset": "jest-expo"
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "@react-native-async-storage/async-storage"
+      ]
+    }
+  },
+  "overrides": {
+    "@daily-co/config-plugin-rn-daily-js": {
+      "@expo/config-plugins": "~57.0.13",
+      "expo-build-properties": "$expo-build-properties"
+    }
+  }
+}
